@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,11 +26,15 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -55,6 +60,8 @@ import com.bitemap.ui.UiText
 import com.bitemap.ui.theme.BiteMapTheme
 import kotlinx.coroutines.awaitCancellation
 import java.util.Locale
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Text // restored import
 
 @Composable
 fun RestaurantsScreen(
@@ -91,6 +98,7 @@ fun RestaurantsScreen(
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RestaurantsScreenContent(
     state: RestaurantsViewModel.State,
@@ -98,6 +106,15 @@ fun RestaurantsScreenContent(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var selectedRestaurantId by remember { mutableStateOf<String?>(null) }
+
+    val currentRestaurant = when (state) {
+        is RestaurantsViewModel.State.Success -> selectedRestaurantId?.let { id ->
+            state.restaurants.find { it.id == id }
+        }
+        else -> null
+    }
+
     Box(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.Center
@@ -118,9 +135,27 @@ fun RestaurantsScreenContent(
             is RestaurantsViewModel.State.Success -> {
                 RestaurantList(
                     restaurants = state.restaurants,
-                    onToggleFavorite = onToggleFavorite
+                    onToggleFavorite = onToggleFavorite,
+                    onRestaurantClick = { selectedRestaurantId = it.id }
                 )
             }
+        }
+
+        if (currentRestaurant != null) {
+            val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+            ModalBottomSheet(
+                onDismissRequest = { selectedRestaurantId = null },
+                sheetState = sheetState
+            ) {
+                RestaurantDetailSheet(
+                    restaurant = currentRestaurant,
+                    onToggleFavorite = onToggleFavorite,
+                    modifier = Modifier.fillMaxHeight(0.85f)
+                )
+            }
+        } else if (selectedRestaurantId != null && state is RestaurantsViewModel.State.Success) {
+            // clear selection
+            selectedRestaurantId = null
         }
     }
 }
@@ -129,6 +164,7 @@ fun RestaurantsScreenContent(
 private fun RestaurantList(
     restaurants: List<Restaurant>,
     onToggleFavorite: (String, Boolean) -> Unit,
+    onRestaurantClick: (Restaurant) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val listState = rememberLazyListState()
@@ -150,6 +186,7 @@ private fun RestaurantList(
             RestaurantItem(
                 restaurant = restaurant,
                 onToggleFavorite = onToggleFavorite,
+                onClick = { onRestaurantClick(restaurant) },
                 modifier = Modifier.animateItem()
             )
         }
@@ -160,13 +197,14 @@ private fun RestaurantList(
 private fun RestaurantItem(
     restaurant: Restaurant,
     onToggleFavorite: (String, Boolean) -> Unit,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-        onClick = { /* Ignore for now */ }
+        onClick = onClick
     ) {
         Box {
             Column {
@@ -224,7 +262,7 @@ private fun RestaurantItem(
                             modifier = Modifier.padding(start = 4.dp)
                         )
                         Text(
-                            text = " • ${restaurant.estimateDeliveryTime} min",
+                            text = " • ${restaurant.estimateDeliveryTime}",
                             style = MaterialTheme.typography.bodyMedium,
                             color = Color.Gray
                         )

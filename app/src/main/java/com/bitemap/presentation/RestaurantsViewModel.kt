@@ -56,7 +56,17 @@ class RestaurantsViewModel @Inject constructor(
     }
 
     private fun toggleFavorite(id: String, isFavorite: Boolean) {
-        setRestaurantFavorite(id, isFavorite)
+        // Local update so UI updates immediately
+        val current = _state.value
+        if (current is State.Success) {
+            _state.value = current.copy(
+                restaurants = current.restaurants.map { restaurant ->
+                    if (restaurant.id == id) restaurant.copy(isFavorite = isFavorite) else restaurant
+                }
+            )
+        }
+        // Persist change
+        viewModelScope.launch { setRestaurantFavorite(id, isFavorite) }
     }
 
     private fun collectRestaurants(force: Boolean = false) {

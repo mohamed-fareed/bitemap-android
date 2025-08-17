@@ -6,4 +6,5 @@
     <string name="error_no_network">No network connection. Please check your internet and try again.</string>
     <string name="error_unauthorized">Unauthorized access. Please log in.</string>
     <string name="error_unknown">An unexpected server error occurred. Please try again later.</string>
+    <string name="action_favorite">Favorite</string>
 </resources>
