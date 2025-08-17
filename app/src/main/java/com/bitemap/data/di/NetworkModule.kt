@@ -24,6 +24,6 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideNearbyRestaurantsService(retrofit: Retrofit): RestaurantsApi =
+    fun provideRestaurantsApi(retrofit: Retrofit): RestaurantsApi =
         retrofit.create(RestaurantsApi::class.java)
 }
