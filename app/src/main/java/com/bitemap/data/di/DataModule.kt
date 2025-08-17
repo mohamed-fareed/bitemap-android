@@ -19,7 +19,7 @@ import javax.inject.Singleton
 
 @Module
 @InstallIn(SingletonComponent::class)
-abstract class DataBindsModule {
+internal abstract class DataBindsModule {
     @Binds
     @Singleton
     abstract fun bindRestaurantsRepository(impl: RestaurantsRepositoryImpl): RestaurantsRepository

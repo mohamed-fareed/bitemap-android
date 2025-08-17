@@ -1,15 +1,17 @@
 package com.bitemap.data
 
 import com.bitemap.data.dto.RestaurantDto
-import com.bitemap.domain.Restaurant
-import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import javax.inject.Inject
 
 interface RestaurantsRepository {
-    fun getRestaurants(): Flow<List<Restaurant>>
+    fun streamRestaurantDtos(): Flow<List<RestaurantDto>>
+    fun observeFavoriteIds(): Flow<Set<String>>
+    fun setFavorite(id: String, favorite: Boolean)
+    fun toggleFavorite(id: String)
 }
 
 class RestaurantsRepositoryImpl @Inject constructor(
@@ -17,30 +19,21 @@ class RestaurantsRepositoryImpl @Inject constructor(
     private val restaurantsCache: RestaurantsCache
 ) : RestaurantsRepository {
 
-    override fun getRestaurants(): Flow<List<Restaurant>> = flow {
-        // Emit cached restaurants first
-        val cached = restaurantsCache.getCachedRestaurants().map { it.toDomain() }
+    override fun streamRestaurantDtos(): Flow<List<RestaurantDto>> = flow {
+        val cached = restaurantsCache.getCachedRestaurants()
         emit(cached)
-
-        // Fetch remote and emit updated list
-        runCatching {
-            withContext(Dispatchers.IO) { restaurantsService.getRestaurants() }
-        }.onSuccess { remoteDtos ->
-            restaurantsCache.cacheRestaurants(remoteDtos)
-            emit(remoteDtos.map { it.toDomain() })
-        }.onFailure { throwable ->
-            if (cached.isEmpty()) {
-                // Throw if no cached data is available
-                throw throwable
+        runCatching { withContext(Dispatchers.IO) { restaurantsService.getRestaurants() } }
+            .onSuccess { remote ->
+                restaurantsCache.cacheRestaurants(remote)
+                emit(remote)
+            }.onFailure { throwable ->
+                if (cached.isEmpty()) throw throwable
             }
-        }
     }
-}
 
-private fun RestaurantDto.toDomain(): Restaurant =
-    Restaurant(
-        id = id,
-        name = name,
-        shortDescription = shortDescription,
-        imageUrl = imageUrl
-    )
+    override fun observeFavoriteIds(): Flow<Set<String>> = restaurantsCache.observeFavoriteIds()
+    override fun setFavorite(id: String, favorite: Boolean) =
+        restaurantsCache.setFavorite(id, favorite)
+
+    override fun toggleFavorite(id: String) = restaurantsCache.toggleFavorite(id)
+}
