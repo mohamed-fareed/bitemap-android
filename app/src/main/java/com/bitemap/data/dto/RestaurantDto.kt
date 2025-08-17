@@ -1,4 +1,4 @@
-package com.bitemap.data
+package com.bitemap.data.dto
 
 import com.google.gson.annotations.SerializedName
 

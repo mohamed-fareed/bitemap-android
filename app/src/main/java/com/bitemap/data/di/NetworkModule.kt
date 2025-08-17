@@ -1,5 +1,6 @@
-package com.bitemap.data
+package com.bitemap.data.di
 
+import com.bitemap.data.api.RestaurantsApi
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -23,6 +24,6 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideNearbyRestaurantsService(retrofit: Retrofit): RestaurantsService =
-        retrofit.create(RestaurantsService::class.java)
+    fun provideNearbyRestaurantsService(retrofit: Retrofit): RestaurantsApi =
+        retrofit.create(RestaurantsApi::class.java)
 }
