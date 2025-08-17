@@ -23,7 +23,9 @@ class RestaurantsCacheTest {
     }
 
     @After
-    fun tearDown() { clearAllMocks() }
+    fun tearDown() {
+        clearAllMocks()
+    }
 
     @Test
     fun `getCachedRestaurants returns empty list when cache entry missing`() {
@@ -34,7 +36,7 @@ class RestaurantsCacheTest {
 
     @Test
     fun `getCachedRestaurants returns stored list when cache entry present`() {
-        val list = listOf(RestaurantDto("1","Name","Desc","img.png"))
+        val list = listOf(RestaurantDto("1", "Name", "Desc", "img.png", "20-30 min", 4.5f))
         val jsonSlot = slot<String>()
         every { editor.putString("key_restaurants", capture(jsonSlot)) } returns editor
         every { editor.apply() } just Runs

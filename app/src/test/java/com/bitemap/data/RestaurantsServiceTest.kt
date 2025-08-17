@@ -14,7 +14,7 @@ class RestaurantsServiceTest {
 
     @Test
     fun `getRestaurants returns api list when api succeeds`() = runTest {
-        val expected = listOf(RestaurantDto("1","A","desc","img"))
+        val expected = listOf(RestaurantDto("1", "A", "desc", "img", "10-20 min", 4.2f))
         coEvery { api.getRestaurants() } returns expected
         val service = RestaurantsServiceImpl(api)
         val result = service.getRestaurants()
