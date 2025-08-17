@@ -21,13 +21,12 @@ class RestaurantsRepositoryTest {
     fun tearDown() { clearAllMocks() }
 
     @Test
-    fun `streamRestaurantDtos emits empty then fresh when cache empty and remote success`() = runTest {
+    fun `streamRestaurantDtos emits only fresh when cache empty and remote success`() = runTest {
         val remote = listOf(RestaurantDto("1","Remote","RDesc","r.png","10-20 min",4.8f))
         coEvery { cache.getCachedRestaurants() } returns emptyList()
         coEvery { service.getRestaurants() } returns remote
 
         repository.streamRestaurantDtos().test {
-            assertTrue(awaitItem().isEmpty())
             assertEquals(remote, awaitItem())
             cancelAndIgnoreRemainingEvents()
         }
@@ -66,12 +65,11 @@ class RestaurantsRepositoryTest {
     }
 
     @Test
-    fun `streamRestaurantDtos emits empty then throws when cache empty and remote fails`() = runTest {
+    fun `streamRestaurantDtos throws when cache empty and remote fails`() = runTest {
         coEvery { cache.getCachedRestaurants() } returns emptyList()
         coEvery { service.getRestaurants() } throws RuntimeException("net")
 
         repository.streamRestaurantDtos().test {
-            assertTrue(awaitItem().isEmpty())
             assertTrue(awaitError() is RuntimeException)
         }
     }

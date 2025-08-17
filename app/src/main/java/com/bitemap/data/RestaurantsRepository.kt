@@ -21,7 +21,9 @@ class RestaurantsRepositoryImpl @Inject constructor(
 
     override fun streamRestaurantDtos(): Flow<List<RestaurantDto>> = flow {
         val cached = restaurantsCache.getCachedRestaurants()
-        emit(cached)
+        if (cached.isNotEmpty()) {
+            emit(cached)
+        }
         runCatching { withContext(Dispatchers.IO) { restaurantsService.getRestaurants() } }
             .onSuccess { remote ->
                 restaurantsCache.cacheRestaurants(remote)
